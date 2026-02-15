@@ -1,0 +1,138 @@
+<?php
+session_start();
+require_once '../lib/functions.php';
+require_once '../lib/auth.php';
+
+requireAuth();
+requireModuleAccess('lensa');
+
+require_once '../config/database.php';
+
+$errors = [];
+$success = '';
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!isset($_POST['csrf_token']) || !validateCSRFToken($_POST['csrf_token'])) {
+        $errors[] = 'CSRF token tidak valid';
+    } else {
+        $kode_lensa = sanitize($_POST['kode_lensa'] ?? '');
+        $nama_lensa = sanitize($_POST['nama_lensa'] ?? '');
+        $merk = sanitize($_POST['merk'] ?? '');
+        $kategori_id = (int)($_POST['kategori_id'] ?? 0);
+        $stok = (int)($_POST['stok'] ?? 0);
+        $harga_sewa = (int)($_POST['harga_sewa'] ?? 0);
+        $kondisi = sanitize($_POST['kondisi'] ?? 'baik');
+
+        if (empty($kode_lensa)) $errors[] = 'Kode lensa harus diisi';
+        if (empty($nama_lensa)) $errors[] = 'Nama lensa harus diisi';
+        if (empty($merk)) $errors[] = 'Merk harus diisi';
+        if ($stok < 0) $errors[] = 'Stok tidak boleh negatif';
+        if ($harga_sewa < 0) $errors[] = 'Harga sewa tidak boleh negatif';
+
+        if (empty($errors)) {
+            $kode_lensa = mysqli_real_escape_string($connection, $kode_lensa);
+            $nama_lensa = mysqli_real_escape_string($connection, $nama_lensa);
+            $merk = mysqli_real_escape_string($connection, $merk);
+            $kondisi = mysqli_real_escape_string($connection, $kondisi);
+
+            $query = "INSERT INTO lensa (kode_lensa, nama_lensa, merk, kategori_id, stok, harga_sewa, kondisi) 
+                     VALUES ('$kode_lensa', '$nama_lensa', '$merk', $kategori_id, $stok, $harga_sewa, '$kondisi')";
+
+            if (mysqli_query($connection, $query)) {
+                setFlash('Lensa berhasil ditambahkan!', 'success');
+                redirect($_SERVER['REQUEST_URI']);
+                exit();
+            } else {
+                $errors[] = 'Error: ' . mysqli_error($connection);
+            }
+        }
+    }
+}
+
+$kategori_result = mysqli_query($connection, "SELECT id, nama_kategori FROM kategori ORDER BY nama_kategori ASC");
+?>
+<?php include '../views/'.$THEME.'/header.php'; ?>
+<div class="wrapper">
+    <?php include '../views/'.$THEME.'/sidebar.php'; ?>
+    <div class="main">
+        <?php include '../views/'.$THEME.'/topnav.php'; ?>
+        <div class="content">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;padding:0 4px;">
+                <div>
+                    <h2 style="margin:0;font-size:26px;font-weight:700;color:#0f172a;">Tambah Lensa</h2>
+                    <p style="margin:4px 0 0 0;color:#94a3b8;font-size:14px;">Tambahkan lensa baru ke sistem</p>
+                </div>
+            </div>
+
+            <div style="background:#fff;border-radius:12px;padding:20px;box-shadow:0 4px 15px rgba(0,0,0,0.06);max-width:600px;">
+                <?php if (!empty($errors)): ?>
+                    <div style="background:#fee2e2;border:1px solid #fecaca;color:#dc2626;padding:12px 16px;border-radius:8px;margin-bottom:16px;">
+                        <strong>Kesalahan:</strong>
+                        <ul style="margin:8px 0 0 0;padding-left:20px;">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= htmlspecialchars($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+
+                <form method="POST" style="display:flex;flex-direction:column;gap:16px;">
+                    <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Kode Lensa</label>
+                        <input type="text" name="kode_lensa" placeholder="LENS-001" required style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Nama Lensa</label>
+                        <input type="text" name="nama_lensa" placeholder="Canon EF 50mm f/1.8" required style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Merk</label>
+                        <input type="text" name="merk" placeholder="Canon" required style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                    </div>
+
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Kategori</label>
+                        <select name="kategori_id" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                            <option value="">-- Pilih Kategori --</option>
+                            <?php while ($row = mysqli_fetch_assoc($kategori_result)): ?>
+                                <option value="<?= $row['id'] ?>"><?= htmlspecialchars($row['nama_kategori']) ?></option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div>
+                            <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Stok</label>
+                            <input type="number" name="stok" value="0" min="0" required style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                        </div>
+                        <div>
+                            <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Harga Sewa (per hari)</label>
+                            <input type="number" name="harga_sewa" value="0" min="0" required style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="display:block;margin-bottom:6px;font-weight:600;color:#0f172a;">Kondisi</label>
+                        <select name="kondisi" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;">
+                            <option value="baik">Baik</option>
+                            <option value="rusak">Rusak</option>
+                            <option value="maintenance">Maintenance</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex;gap:12px;margin-top:12px;">
+                        <button type="submit" class="btn btn-primary" style="flex:1;"><i class="fa fa-save"></i> Simpan</button>
+                        <a href="index.php" class="btn btn-secondary" style="flex:1;text-align:center;"><i class="fa fa-times"></i> Batal</a>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+<?php include '../views/'.$THEME.'/footer.php'; ?>

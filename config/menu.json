@@ -1,0 +1,35 @@
+{
+"roles": {
+"admin": {
+"label": "admin",
+"dashboard": "admin/index.php",
+"permissions": ["read", "create", "update", "delete"]
+}
+},
+"modules": {
+    "kamera": {
+      "allowed_roles": ["admin"],
+      "label": "Kamera"
+    },
+    "lensa": {
+      "allowed_roles": ["admin"],
+      "label": "Lensa"
+    },
+    "kategori": {
+      "allowed_roles": ["admin"],
+      "label": "Kategori"
+    },
+    "transaksi": {
+      "allowed_roles": ["admin"],
+      "label": "Transaksi Rental"
+    },
+    "pengembalian": {
+      "allowed_roles": ["admin"],
+      "label": "Pengembalian"
+    },
+    "pelanggan": {
+      "allowed_roles": ["admin"],
+      "label": "Pelanggan"
+    }
+  }
+}
